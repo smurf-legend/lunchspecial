@@ -128,11 +128,10 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ specials, page, pageSize });
 }
 
-// POST /api/specials — create a new lunch special. Logged-in users post
-// straight to live. Guests (no account) can post too, but their listing is
-// saved with needsReview so it stays off the public site until an admin
-// clicks "Mark resolved" on /kitchen/needs-review. Guest posts belong to a
-// shared system user, so no guest can edit them afterwards.
+// POST /api/specials — create a new lunch special. Anyone can post and it
+// goes live straight away. Guests (no account) are rate limited per IP and
+// their posts belong to a shared passwordless system user, so no guest can
+// edit them afterwards; admins can still edit or hide them.
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   const isGuest = !session?.user;
@@ -166,7 +165,7 @@ export async function POST(req: NextRequest) {
 
   // Bot filled in the honeypot: pretend it worked so it doesn't retry.
   if (website) {
-    return NextResponse.json({ special: null, pendingReview: true }, { status: 201 });
+    return NextResponse.json({ special: null }, { status: 201 });
   }
 
   const suburbs = await prisma.suburb.findMany({ where: { slug: { in: suburbSlugs } } });
@@ -206,9 +205,6 @@ export async function POST(req: NextRequest) {
     data: {
       ...data,
       authorId: isGuest ? await getGuestUserId() : (session!.user as any).id,
-      ...(isGuest
-        ? { needsReview: true, needsReviewNote: "Guest submission (no account). Check it, then mark resolved to publish." }
-        : {}),
       suburbs: {
         create: suburbs.map((s) => ({ suburb: { connect: { id: s.id } } })),
       },
@@ -226,10 +222,9 @@ export async function POST(req: NextRequest) {
     id: special.id,
     title: special.title,
     venueName: special.venueName,
-    authorName: isGuest ? "a guest (needs your approval)" : session!.user!.name ?? "a user",
-    needsApproval: isGuest,
+    authorName: isGuest ? "a guest (no account)" : session!.user!.name ?? "a user",
   });
 
   bustSpecialsCache();
-  return NextResponse.json({ special, pendingReview: isGuest }, { status: 201 });
+  return NextResponse.json({ special }, { status: 201 });
 }
