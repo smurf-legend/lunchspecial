@@ -13,8 +13,8 @@ export default function PostChoicePage() {
           <div>
             <h2 className="font-bold text-lg">Post it yourself</h2>
             <p className="text-sm text-gray-500 mt-1">
-              Full control over the listing — price, days, photo, all of it. Takes a couple of
-              minutes. Needs an account so you can edit or take it down later.
+              Full control over the listing: price, days, photo, all of it. Takes a couple of
+              minutes. No account needed, though logging in lets you edit it later.
             </p>
           </div>
           <Link

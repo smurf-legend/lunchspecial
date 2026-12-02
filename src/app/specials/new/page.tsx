@@ -45,6 +45,8 @@ export default function NewSpecialPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [submittedForReview, setSubmittedForReview] = useState(false);
+  const [website, setWebsite] = useState(""); // honeypot
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [imageUrlInput, setImageUrlInput] = useState("");
@@ -77,19 +79,27 @@ export default function NewSpecialPage() {
 
   if (status === "loading") return null;
 
-  if (!session) {
+  const isGuest = !session;
+
+  if (submittedForReview) {
     return (
       <div className="max-w-md mx-auto bg-white p-6 rounded-lg border text-center">
-        <p className="mb-3">You need to be logged in to post a lunch special.</p>
-        <Link href="/login" className="text-orange-600 underline font-medium">
-          Log in
-        </Link>
-        <p className="text-sm text-gray-500 mt-4">
-          Don't want to make an account?{" "}
-          <Link href="/suggest" className="text-orange-600 underline font-medium">
-            Just send us the details instead
-          </Link>
+        <p className="text-lg font-semibold mb-2">Thanks, got it! 🙌</p>
+        <p className="text-sm text-gray-600">
+          We check every guest post before it goes live, usually within a day. Got another one?
         </p>
+        <div className="flex gap-3 justify-center mt-4">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="bg-orange-600 text-white rounded px-4 py-2 text-sm font-medium"
+          >
+            Post another
+          </button>
+          <Link href="/" className="border rounded px-4 py-2 text-sm font-medium">
+            Back to deals
+          </Link>
+        </div>
       </div>
     );
   }
@@ -248,6 +258,7 @@ export default function NewSpecialPage() {
       videoUrls,
       expiresAt: form.expiresAt || undefined,
       confirmDuplicate,
+      website: website || undefined,
     };
 
     return fetch("/api/specials", {
@@ -287,7 +298,11 @@ export default function NewSpecialPage() {
       return;
     }
 
-    const { special } = await res.json();
+    const { special, pendingReview } = await res.json();
+    if (pendingReview || !special) {
+      setSubmittedForReview(true);
+      return;
+    }
     router.push(`/specials/${specialSlug(special)}`);
   }
 
@@ -304,14 +319,35 @@ export default function NewSpecialPage() {
       return;
     }
 
-    const { special } = await res.json();
+    const { special, pendingReview } = await res.json();
+    if (pendingReview || !special) {
+      setSubmittedForReview(true);
+      return;
+    }
     router.push(`/specials/${specialSlug(special)}`);
   }
 
   return (
     <div className="max-w-xl mx-auto bg-white p-6 rounded-lg border">
       <h1 className="text-xl font-bold mb-4">Post a lunch special</h1>
+      {isGuest && (
+        <p className="text-sm bg-orange-50 border border-orange-200 rounded p-3 mb-4">
+          No account needed. We'll check your post before it goes live, and you won't be able to
+          edit it afterwards.{" "}
+          <Link href="/login" className="text-orange-600 underline font-medium">
+            Log in
+          </Link>{" "}
+          if you want to post instantly and edit later.
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+        {/* Honeypot: invisible to people, bots fill it in */}
+        <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, overflow: "hidden" }}>
+          <label>
+            Website
+            <input type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+          </label>
+        </div>
         <div>
           <input
             type="text"
@@ -706,6 +742,7 @@ export default function NewSpecialPage() {
               </button>
             ))}
           </div>
+          {!isGuest && (
           <div className="flex gap-2 mt-2">
             <input
               type="text"
@@ -729,6 +766,7 @@ export default function NewSpecialPage() {
               {addingCategory ? "Adding..." : "Add"}
             </button>
           </div>
+          )}
         </div>
 
         {duplicates && duplicates.length > 0 && (

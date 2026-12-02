@@ -9,6 +9,8 @@ import { socialEmbedUrl, MAX_SPECIAL_VIDEOS } from "@/lib/articleBlocks";
 import { resolveVideoUrls } from "@/lib/resolveVideoUrls";
 import { z } from "zod";
 import { bustSpecialsCache } from "@/lib/bustCache";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { getGuestUserId } from "@/lib/guestUser";
 
 const specialSchema = z
   .object({
@@ -46,6 +48,8 @@ const specialSchema = z
     deliveryAvailable: z.boolean().optional().default(false),
     categorySlugs: z.array(z.string()).optional(),
     confirmDuplicate: z.boolean().optional(),
+    // Honeypot: hidden from people, so only bots fill it in.
+    website: z.string().optional(),
   })
   .refine((data) => data.chainWide || data.suburbSlugs.length > 0, {
     message: "Select at least one suburb, or mark this as a chain-wide deal",
@@ -124,11 +128,25 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ specials, page, pageSize });
 }
 
-// POST /api/specials — create a new lunch special (requires auth)
+// POST /api/specials — create a new lunch special. Logged-in users post
+// straight to live. Guests (no account) can post too, but their listing is
+// saved with needsReview so it stays off the public site until an admin
+// clicks "Mark resolved" on /kitchen/needs-review. Guest posts belong to a
+// shared system user, so no guest can edit them afterwards.
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
-  if (!session?.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const isGuest = !session?.user;
+  if (isGuest) {
+    const { allowed } = await checkRateLimit(`guest-special:${getClientIp(req)}`, {
+      limit: 5,
+      windowMs: 24 * 60 * 60 * 1000,
+    });
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Too many submissions today. Please try again tomorrow." },
+        { status: 429 }
+      );
+    }
   }
 
   const body = await req.json();
@@ -144,7 +162,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { categorySlugs, suburbSlugs, confirmDuplicate, ...data } = parsed.data;
+  const { categorySlugs, suburbSlugs, confirmDuplicate, website, ...data } = parsed.data;
+
+  // Bot filled in the honeypot: pretend it worked so it doesn't retry.
+  if (website) {
+    return NextResponse.json({ special: null, pendingReview: true }, { status: 201 });
+  }
 
   const suburbs = await prisma.suburb.findMany({ where: { slug: { in: suburbSlugs } } });
   if (suburbs.length !== suburbSlugs.length) {
@@ -182,7 +205,10 @@ export async function POST(req: NextRequest) {
   const special = await prisma.special.create({
     data: {
       ...data,
-      authorId: (session.user as any).id,
+      authorId: isGuest ? await getGuestUserId() : (session!.user as any).id,
+      ...(isGuest
+        ? { needsReview: true, needsReviewNote: "Guest submission (no account). Check it, then mark resolved to publish." }
+        : {}),
       suburbs: {
         create: suburbs.map((s) => ({ suburb: { connect: { id: s.id } } })),
       },
@@ -200,9 +226,10 @@ export async function POST(req: NextRequest) {
     id: special.id,
     title: special.title,
     venueName: special.venueName,
-    authorName: session.user.name ?? "a user",
+    authorName: isGuest ? "a guest (needs your approval)" : session!.user!.name ?? "a user",
+    needsApproval: isGuest,
   });
 
   bustSpecialsCache();
-  return NextResponse.json({ special }, { status: 201 });
+  return NextResponse.json({ special, pendingReview: isGuest }, { status: 201 });
 }

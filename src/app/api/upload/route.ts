@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { put } from "@vercel/blob";
 import { authOptions } from "@/lib/auth";
 import { slugify } from "@/lib/slugify";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5MB
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -16,8 +17,15 @@ const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 // usually already has this text on screen.
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
+  // Guests can upload photos for a guest post, rate limited per IP.
   if (!session?.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const { allowed } = await checkRateLimit(`guest-upload:${getClientIp(req)}`, {
+      limit: 20,
+      windowMs: 24 * 60 * 60 * 1000,
+    });
+    if (!allowed) {
+      return NextResponse.json({ error: "Too many uploads today. Please try again tomorrow." }, { status: 429 });
+    }
   }
 
   const filename = req.nextUrl.searchParams.get("filename");
@@ -43,7 +51,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Empty body" }, { status: 400 });
   }
 
-  const userId = (session.user as any).id as string;
+  const userId = ((session?.user as any)?.id as string | undefined) ?? "guest";
   const ext = filename.split(".").pop()?.toLowerCase() || "jpg";
   // Random suffix (not just Date.now()) since multi-image posts upload
   // several files concurrently and could otherwise land in the same ms.
