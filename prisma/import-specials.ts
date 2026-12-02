@@ -67,7 +67,11 @@ async function findDuplicates(s: ParsedSpecial) {
   });
   const normalizedTitle = s.title.trim().toLowerCase();
   return candidates.filter(
-    (c) => c.specialPrice === s.specialPrice || c.title.trim().toLowerCase() === normalizedTitle
+    (c) =>
+      c.title.trim().toLowerCase() === normalizedTitle ||
+      // Same price only counts on the same days: a venue running a different
+      // set each weekday at the same price is not a duplicate.
+      (c.specialPrice === s.specialPrice && c.availableDays === (s.availableDays ?? "Mon,Tue,Wed,Thu,Fri"))
   );
 }
 
