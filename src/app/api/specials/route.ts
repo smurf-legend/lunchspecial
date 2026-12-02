@@ -223,6 +223,7 @@ export async function POST(req: NextRequest) {
     title: special.title,
     venueName: special.venueName,
     authorName: isGuest ? "a guest (no account)" : session!.user!.name ?? "a user",
+    isGuest,
   });
 
   bustSpecialsCache();

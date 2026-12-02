@@ -156,6 +156,7 @@ export async function sendNewSpecialEmail(special: {
   title: string;
   venueName: string;
   authorName: string;
+  isGuest?: boolean;
 }) {
   if (!process.env.RESEND_API_KEY) {
     console.error("[mail] RESEND_API_KEY is not set — skipping new special email");
@@ -166,11 +167,12 @@ export async function sendNewSpecialEmail(special: {
   const { error } = await resend.emails.send({
     from: FROM,
     to: CHEF_EMAIL,
-    subject: "New special posted",
+    subject: special.isGuest ? "Guest special posted, worth a look" : "New special posted",
     html: `
       <p><strong>${special.venueName}</strong> — ${special.title}</p>
       <p>Posted by ${special.authorName}</p>
       <p><a href="${SITE_URL}/specials/${specialSlug(special)}" style="color:#ea580c;">View the special →</a></p>
+      ${special.isGuest ? `<p>Posted without an account and already live. If it's wrong or spam, edit or hide it from the listing page.</p>` : ""}
     `,
   });
 
