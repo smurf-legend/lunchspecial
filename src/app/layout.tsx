@@ -5,7 +5,7 @@ import Providers from "./providers";
 import NavAuth from "@/components/NavAuth";
 import LocationSearch from "@/components/LocationSearch";
 import { GoogleAnalytics } from "@next/third-parties/google";
-import { getCategoriesCached } from "@/lib/cachedQueries";
+import { getCategoriesCached, getQualifyingLandingPagesCached } from "@/lib/cachedQueries";
 
 // Leads with "lunch specials" and "near you"/"Sydney" because those are the
 // actual top search queries (per the Search Console digest), not "lunch
@@ -40,6 +40,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // the dropdown itself only actually shows on "/" (see LocationSearch),
   // but the data has to be available wherever the client component mounts.
   const categories = await getCategoriesCached();
+  // Only the price tiers, not all ten landing pages — the footer is a
+  // persistent nav aid on every page, not the full discovery block the
+  // homepage already shows (see page.tsx); the weekday pages are reachable
+  // from there, the /suburbs directory and the sitemap.
+  const footerLandingPages = (await getQualifyingLandingPagesCached()).filter((p) => p.kind === "price");
   return (
     <html lang="en">
       <body className="bg-gray-50 text-gray-900">
@@ -76,8 +81,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           </header>
           <main className="max-w-5xl mx-auto px-4 py-6">{children}</main>
-          <footer className="max-w-5xl mx-auto px-4 py-6 text-sm text-gray-400 flex gap-4">
+          <footer className="max-w-5xl mx-auto px-4 py-6 text-sm text-gray-400 flex flex-wrap gap-4">
             <span>© {new Date().getFullYear()} LunchSpecial</span>
+            <Link href="/suburbs" className="hover:text-gray-600">
+              Browse by Suburb
+            </Link>
+            {footerLandingPages.map((p) => (
+              <Link key={p.slug} href={`/deals/${p.slug}`} className="hover:text-gray-600">
+                Lunch {p.label}
+              </Link>
+            ))}
             <Link href="/privacy" className="hover:text-gray-600">
               Privacy Policy
             </Link>

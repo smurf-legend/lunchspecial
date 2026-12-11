@@ -5,7 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import SpecialCard from "@/components/SpecialCard";
 import { PRICE_TIER_LABELS } from "@/lib/priceTiers";
-import { getHomeSpecialsCached } from "@/lib/cachedQueries";
+import { getHomeSpecialsCached, getQualifyingLandingPagesCached } from "@/lib/cachedQueries";
+import { landingPageHeading } from "@/lib/dealLandingPages";
 import { buildWebsiteJsonLd, buildOrganizationJsonLd, safeJsonLd } from "@/lib/structuredData";
 
 // Each tier also matches range-priced specials (a whole specials menu
@@ -143,7 +144,7 @@ export default async function HomePage({
   const session = await getServerSession(authOptions);
   const userId = (session?.user as any)?.id as string | undefined;
 
-  const [{ specials, totalMatching }, favorites] = await Promise.all([
+  const [{ specials, totalMatching }, favorites, landingPages] = await Promise.all([
     getHomeSpecialsCached(
       where,
       sort === "new" ? { createdAt: "desc" } : [{ score: "desc" }, { createdAt: "desc" }],
@@ -151,6 +152,7 @@ export default async function HomePage({
       PAGE_SIZE
     ),
     userId ? prisma.favorite.findMany({ where: { userId }, select: { specialId: true } }) : [],
+    getQualifyingLandingPagesCached(),
   ]);
   const favoritedIds = new Set(favorites.map((f) => f.specialId));
   const totalPages = Math.max(1, Math.ceil(totalMatching / PAGE_SIZE));
@@ -227,6 +229,20 @@ export default async function HomePage({
           🥪 The best lunch deals in Sydney. Every listing is checked by hand, and you can add one you've spotted.
         </span>
       </div>
+
+      {!suburbSlug && !categorySlug && !location && !priceTier && !greatValueOnly && sort !== "oldie" && page === 1 && (
+        <div className="flex flex-wrap gap-2 mb-3 text-sm">
+          {landingPages.map((def) => (
+            <Link
+              key={def.slug}
+              href={`/deals/${def.slug}`}
+              className="px-3 py-1 rounded-full border border-gray-200 text-gray-600 hover:bg-gray-50"
+            >
+              {landingPageHeading(def).replace(" in Sydney", "").replace(" Lunch Specials", "")}
+            </Link>
+          ))}
+        </div>
+      )}
 
       {location && (
         <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">

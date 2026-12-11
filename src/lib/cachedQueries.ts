@@ -19,6 +19,7 @@ import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { idFromSlug } from "@/lib/slugify";
 import { getRelatedSpecials } from "@/lib/relatedSpecials";
+import { LANDING_PAGES, landingPageWhere, MIN_ACTIVE_DEALS } from "@/lib/dealLandingPages";
 
 const REVALIDATE_SECONDS = 604800;
 const CATEGORIES_REVALIDATE_SECONDS = 604800;
@@ -32,6 +33,22 @@ const specialCardInclude = {
 export const getSuburbBySlugCached = unstable_cache(
   (slug: string) => prisma.suburb.findUnique({ where: { slug } }),
   ["suburb-by-slug"],
+  { revalidate: REVALIDATE_SECONDS, tags: ["specials"] }
+);
+
+// For the curated "nearby" list in suburbContent.ts — looks up display
+// name/slug/postcode for a short, known set of slugs in one query, in the
+// order given, rather than one getSuburbBySlugCached call per link.
+export const getSuburbsBySlugsCached = unstable_cache(
+  async (slugs: string[]) => {
+    const rows = await prisma.suburb.findMany({
+      where: { slug: { in: slugs } },
+      select: { name: true, slug: true },
+    });
+    const bySlug = new Map(rows.map((r) => [r.slug, r]));
+    return slugs.map((slug) => bySlug.get(slug)).filter((r): r is { name: string; slug: string } => !!r);
+  },
+  ["suburbs-by-slugs"],
   { revalidate: REVALIDATE_SECONDS, tags: ["specials"] }
 );
 
@@ -170,6 +187,81 @@ export const getLiveSuburbSlugsCached = unstable_cache(
     return rows.map((r) => r.slug);
   },
   ["live-suburb-slugs"],
+  { revalidate: REVALIDATE_SECONDS, tags: ["specials"] }
+);
+
+// For the /suburbs directory page — every suburb with at least one live
+// local special (same "local, not just chain-wide" definition used for the
+// noindex gate on the suburb page itself), with its deal count for a quick
+// scan down the list.
+export const getLiveSuburbsCached = unstable_cache(
+  async () => {
+    const suburbs = await prisma.suburb.findMany({
+      where: { specials: { some: { special: { hidden: false, needsReview: false } } } },
+      select: { id: true, name: true, slug: true, postcode: true },
+      orderBy: { name: "asc" },
+    });
+    const counts = await prisma.specialSuburb.groupBy({
+      by: ["suburbId"],
+      where: { special: { hidden: false, needsReview: false } },
+      _count: { suburbId: true },
+    });
+    const countBySuburbId = new Map(counts.map((c) => [c.suburbId, c._count.suburbId]));
+    return suburbs.map((s) => ({ ...s, dealCount: countBySuburbId.get(s.id) ?? 0 }));
+  },
+  ["live-suburbs-directory"],
+  { revalidate: REVALIDATE_SECONDS, tags: ["specials"] }
+);
+
+// Nearest other suburbs that currently have a live local special, for the
+// "Lunch specials nearby" block on a suburb page with no curated nearby
+// list (see SUBURB_INTROS in suburbContent.ts). Same Haversine-in-SQL
+// approach as /api/suburbs/nearest, but excluding the suburb itself and
+// returning several rows instead of just the closest one.
+export const getNearbySuburbsCached = unstable_cache(
+  (suburbId: string, lat: number, lng: number, limit: number) =>
+    prisma.$queryRaw<{ name: string; slug: string }[]>`
+      SELECT s.name, s.slug
+      FROM "Suburb" s
+      WHERE s.id != ${suburbId} AND s.latitude IS NOT NULL AND s.longitude IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM "SpecialSuburb" ss
+          JOIN "Special" sp ON sp.id = ss."specialId"
+          WHERE ss."suburbId" = s.id AND sp.hidden = false AND sp."needsReview" = false
+        )
+      ORDER BY (
+        6371 * acos(
+          least(1, greatest(-1,
+            cos(radians(${lat})) * cos(radians(s.latitude)) * cos(radians(s.longitude) - radians(${lng}))
+            + sin(radians(${lat})) * sin(radians(s.latitude))
+          ))
+        )
+      ) ASC
+      LIMIT ${limit}
+    `,
+  ["nearby-suburbs"],
+  { revalidate: REVALIDATE_SECONDS, tags: ["specials"] }
+);
+
+// Which /deals/[slug] landing pages currently clear MIN_ACTIVE_DEALS, for
+// the homepage and footer nav links — computed here rather than inline so
+// a page that drops below the threshold stops being linked to (it 404s if
+// visited directly; see deals/[slug]/page.tsx) without a code change.
+export const getQualifyingLandingPagesCached = unstable_cache(
+  async () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const activeFilter = { OR: [{ expiresAt: null }, { expiresAt: { gte: today } }] };
+    const counts = await Promise.all(
+      LANDING_PAGES.map((def) =>
+        prisma.special.count({
+          where: { AND: [{ hidden: false, needsReview: false }, landingPageWhere(def), activeFilter] },
+        })
+      )
+    );
+    return LANDING_PAGES.filter((_, i) => counts[i] >= MIN_ACTIVE_DEALS);
+  },
+  ["qualifying-landing-pages"],
   { revalidate: REVALIDATE_SECONDS, tags: ["specials"] }
 );
 

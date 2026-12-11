@@ -187,14 +187,16 @@ export function buildOrganizationJsonLd(opts: OrganizationJsonLdInput = {}) {
   return jsonLd;
 }
 
-// Lists every deal shown on a suburb page, in the same order the page shows
-// them — gives search engines (and AI crawlers) the full set of offers a
-// suburb page is about, on top of the BreadcrumbList already there.
-export function buildSuburbItemListJsonLd(input: { suburbName: string; deals: { url: string; name: string }[] }) {
+// Lists every deal shown on a suburb, price or day landing page, in the
+// same order the page shows them — gives search engines (and AI crawlers)
+// the full set of offers a page is about, on top of the BreadcrumbList
+// already there. `listName` is the page's own heading, e.g. "Lunch
+// specials in Surry Hills" or "Friday lunch specials in Sydney".
+export function buildDealListJsonLd(input: { listName: string; deals: { url: string; name: string }[] }) {
   return {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: `Lunch specials in ${input.suburbName}`,
+    name: input.listName,
     numberOfItems: input.deals.length,
     itemListElement: input.deals.map((deal, i) => ({
       "@type": "ListItem",

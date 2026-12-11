@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { specialSlug, blogPostSlug } from "@/lib/slugify";
 import { SITE_URL } from "@/lib/site";
+import { getQualifyingLandingPagesCached } from "@/lib/cachedQueries";
 
 // Without this, Next treats the route as static (no dynamic APIs are used
 // in it) and generates it once at build/deploy time — new specials/articles
@@ -78,10 +79,21 @@ export async function GET() {
     select: { slug: true },
   });
 
+  // A page under MIN_ACTIVE_DEALS 404s if visited directly (see
+  // deals/[slug]/page.tsx), so it has no business being in the sitemap either.
+  const qualifyingLandingPages = await getQualifyingLandingPagesCached();
+  const landingPageRoutes: Entry[] = qualifyingLandingPages.map((def) => ({
+    url: `${SITE_URL}/deals/${def.slug}`,
+    changeFrequency: "daily",
+    priority: 0.6,
+  }));
+
   const staticRoutes: Entry[] = [
     { url: SITE_URL, changeFrequency: "hourly", priority: 1 },
+    { url: `${SITE_URL}/suburbs`, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE_URL}/table-talk`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.2 },
+    ...landingPageRoutes,
   ];
 
   const specialRoutes: Entry[] = specials.map((s) => ({
