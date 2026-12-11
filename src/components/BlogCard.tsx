@@ -27,6 +27,8 @@ export default function BlogCard({
         alt={post.title}
         className="w-20 h-20 object-cover rounded shrink-0"
         iconClassName="text-2xl"
+        width={80}
+        height={80}
       />
 
       <div className="flex-1 min-w-0">

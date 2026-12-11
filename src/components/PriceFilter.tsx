@@ -35,6 +35,7 @@ export default function PriceFilter() {
     <select
       // text-gray-900 bg-white explicit for the same reason as
       // CategoryFilter — this renders inside the orange header.
+      aria-label="Filter by price"
       className="border rounded px-3 py-1.5 text-sm bg-white text-gray-900"
       value={value}
       onChange={(e) => updateParam(e.target.value)}

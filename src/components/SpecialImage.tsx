@@ -5,16 +5,26 @@ export default function SpecialImage({
   alt,
   className = "",
   iconClassName = "text-3xl",
+  width,
+  height,
 }: {
   src?: string | null;
   alt: string;
   className?: string;
   iconClassName?: string;
+  // Only for a fixed-size slot (e.g. the 80x80 card thumbnail) — passing
+  // these lets the browser reserve that space before the image loads,
+  // instead of shifting the layout once it arrives (Lighthouse's
+  // cls-culprits-insight flagged exactly this). Left unset for a
+  // responsive/aspect-ratio slot (e.g. SpecialGallery's aspect-video),
+  // where a fixed pixel size would be wrong.
+  width?: number;
+  height?: number;
 }) {
   if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt={alt} className={className} />
+      <img src={src} alt={alt} className={className} width={width} height={height} />
     );
   }
 

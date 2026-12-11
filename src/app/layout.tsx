@@ -81,7 +81,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           </header>
           <main className="max-w-5xl mx-auto px-4 py-6">{children}</main>
-          <footer className="max-w-5xl mx-auto px-4 py-6 text-sm text-gray-400 flex flex-wrap gap-4">
+          {/* text-gray-500, not -400: Lighthouse flagged gray-400-on-white
+              as failing WCAG AA contrast (ratio ~2.5:1, needs 4.5:1). */}
+          <footer className="max-w-5xl mx-auto px-4 py-6 text-sm text-gray-500 flex flex-wrap gap-4">
             <span>© {new Date().getFullYear()} LunchSpecial</span>
             <Link href="/suburbs" className="hover:text-gray-600">
               Browse by Suburb

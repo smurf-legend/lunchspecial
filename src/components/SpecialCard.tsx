@@ -66,6 +66,8 @@ export default function SpecialCard({
           alt={special.title}
           className="w-20 h-20 object-cover rounded shrink-0"
           iconClassName="text-2xl"
+          width={80}
+          height={80}
         />
       </Link>
 
@@ -124,7 +126,9 @@ export default function SpecialCard({
             )
           )}
           {special.usualPrice != null && (
-            <span className="line-through text-gray-400">${special.usualPrice.toFixed(2)}</span>
+            // text-gray-500, not -400: Lighthouse flagged gray-400-on-white
+            // as failing WCAG AA contrast (ratio ~2.5:1, needs 4.5:1).
+            <span className="line-through text-gray-500">${special.usualPrice.toFixed(2)}</span>
           )}
           {discount != null && (
             <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded text-xs font-medium">
@@ -171,7 +175,7 @@ export default function SpecialCard({
               Code: {special.couponCode}
             </span>
           )}
-          <span className="text-gray-400">💬 {special._count?.comments ?? 0}</span>
+          <span className="text-gray-500">💬 {special._count?.comments ?? 0}</span>
         </div>
 
         <div className="flex items-center gap-2 mt-2 flex-wrap">

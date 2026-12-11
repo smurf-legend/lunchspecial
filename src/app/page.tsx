@@ -4,6 +4,7 @@ import { Metadata } from "next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import SpecialCard from "@/components/SpecialCard";
+import NewsletterSignup from "@/components/NewsletterSignup";
 import { PRICE_TIER_LABELS } from "@/lib/priceTiers";
 import { getHomeSpecialsCached, getQualifyingLandingPagesCached } from "@/lib/cachedQueries";
 import { landingPageHeading } from "@/lib/dealLandingPages";
@@ -329,6 +330,8 @@ export default async function HomePage({
           </div>
         )}
       </div>
+
+      <NewsletterSignup className="mt-8" />
     </div>
   );
 }

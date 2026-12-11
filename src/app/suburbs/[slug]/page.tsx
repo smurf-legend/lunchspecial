@@ -17,6 +17,7 @@ import {
 import { SUBURB_DISPLAY_NAMES, SUBURB_INTROS } from "@/lib/suburbContent";
 import { isExpired } from "@/lib/dealStatus";
 import { formatPrice } from "@/lib/dealSeo";
+import NewsletterSignup from "@/components/NewsletterSignup";
 import Link from "next/link";
 
 // "CBD" alone is ambiguous outside Sydney and reads oddly in a title or
@@ -225,6 +226,8 @@ export default async function SuburbPage({ params }: { params: { slug: string } 
           </div>
         </div>
       )}
+
+      <NewsletterSignup className="mt-8" />
     </div>
   );
 }
