@@ -1,5 +1,21 @@
+import { Metadata } from "next";
 import { getBlogListCached } from "@/lib/cachedQueries";
 import BlogCard from "@/components/BlogCard";
+
+// Previously had no metadata of its own, so it inherited the homepage's
+// title/description from the root layout — Google saw two pages saying the
+// same thing. See the SEO titles doc.
+const title = "Table Talk: Sydney Lunch Guides and Food Stories | LunchSpecial";
+const description =
+  "Sydney lunch guides and food stories from the LunchSpecial team: where to eat cheap in Surry Hills, hash brown showdowns, 90s Sydney nostalgia and more.";
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: "/table-talk" },
+  openGraph: { title, description, url: "/table-talk", siteName: "LunchSpecial", type: "website" },
+  twitter: { card: "summary_large_image", title, description },
+};
 
 // This page touches no dynamic API (no searchParams, no getServerSession),
 // so Next.js has no automatic signal to render it per-request — without

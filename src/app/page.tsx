@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import SpecialCard from "@/components/SpecialCard";
 import { PRICE_TIER_LABELS } from "@/lib/priceTiers";
 import { getHomeSpecialsCached } from "@/lib/cachedQueries";
+import { buildWebsiteJsonLd, buildOrganizationJsonLd, safeJsonLd } from "@/lib/structuredData";
 
 // Each tier also matches range-priced specials (a whole specials menu
 // rather than one item) — "under" tiers check the range's low end (does
@@ -213,8 +214,14 @@ export default async function HomePage({
     return `/?${params.toString()}`;
   }
 
+  const websiteJsonLd = buildWebsiteJsonLd();
+  const organizationJsonLd = buildOrganizationJsonLd();
+
   return (
     <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationJsonLd) }} />
+
       <div className="flex items-start gap-2 text-sm bg-blue-50 border border-blue-200 text-blue-900 rounded-lg px-3 py-2 mb-3">
         <span>
           🥪 The best lunch deals in Sydney. Every listing is checked by hand, and you can add one you've spotted.

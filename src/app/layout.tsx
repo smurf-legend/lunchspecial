@@ -7,12 +7,14 @@ import LocationSearch from "@/components/LocationSearch";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { getCategoriesCached } from "@/lib/cachedQueries";
 
-const title = "LunchSpecial — The best lunch deals in Sydney";
-// Sydney-specific rather than generic "near you" — accurate now that
-// coverage is deliberately NSW-only (see liveStates.ts), and a more
-// specific description is also more likely to actually get used in search
-// results instead of Google substituting its own extracted snippet.
-const description = "Find the best lunch deals in Sydney: verified lunch specials, set menus and cheap eats across NSW, shared by the community.";
+// Leads with "lunch specials" and "near you"/"Sydney" because those are the
+// actual top search queries (per the Search Console digest), not "lunch
+// deals" — see the SEO titles doc. Counts are real as of 11 Dec 2026
+// (558 live deals, 134 suburbs with a local special); update them here if
+// they drift far from that.
+const title = "Lunch Specials Near You in Sydney: 500+ Deals | LunchSpecial";
+const description =
+  "Today's lunch specials across Sydney, from $8 toasties to $25 hotpot buffets. 558 deals in 134+ suburbs, each checked by hand. Find one near you.";
 
 export const metadata = {
   metadataBase: new URL("https://lunchspecial.com.au"),

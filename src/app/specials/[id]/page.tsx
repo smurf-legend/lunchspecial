@@ -19,6 +19,7 @@ import { buildCommentTree } from "@/lib/commentTree";
 import { idFromSlug, specialSlug } from "@/lib/slugify";
 import { SITE_URL } from "@/lib/site";
 import { buildOfferJsonLd, buildBreadcrumbJsonLd, safeJsonLd } from "@/lib/structuredData";
+import { formatPrice, shortDealName, formatAvailableDays, formatHoursRange } from "@/lib/dealSeo";
 import {
   getSpecialDetailCached,
   getSpecialCommentsCached,
@@ -30,10 +31,64 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   const special = await getSpecialDetailCached(idFromSlug(params.id));
   if (!special || special.hidden || special.needsReview) return {};
 
-  const suburbNames = special.suburbs.map((s) => s.suburb.name).join(", ");
-  const title = `${special.title} — ${special.venueName}${suburbNames ? ` (${suburbNames})` : ""} | LunchSpecial`;
-  const description = special.description.slice(0, 155);
   const canonical = `/specials/${specialSlug(special)}`;
+  const suburbList = special.suburbs.map((s) => s.suburb);
+  const primarySuburb = suburbList[0];
+  // "{Venue} {Suburb}" per the SEO titles doc — chain-wide deals have no
+  // single suburb to lead with, so just the venue name carries the title.
+  const venueLabel = special.chainWide
+    ? special.venueName
+    : primarySuburb
+    ? `${special.venueName} ${primarySuburb.name}`
+    : special.venueName;
+
+  const priceText =
+    special.specialPrice != null
+      ? formatPrice(special.specialPrice)
+      : special.discountPercent != null
+      ? `${special.discountPercent}% off`
+      : special.priceRangeMin != null && special.priceRangeMax != null
+      ? `${formatPrice(special.priceRangeMin)}–${formatPrice(special.priceRangeMax)}`
+      : null;
+
+  const shortName = shortDealName(special.title, special.venueName);
+  const days = formatAvailableDays(special.availableDays);
+
+  // Fallbacks per the doc: drop ", {days}" first, then drop the price,
+  // then hard-truncate at a word boundary — in that order, to stay at or
+  // under 60 characters.
+  let title = priceText ? `${venueLabel}: ${priceText} ${shortName}, ${days}` : `${venueLabel}: ${shortName}, ${days}`;
+  if (title.length > 60) {
+    title = priceText ? `${venueLabel}: ${priceText} ${shortName}` : `${venueLabel}: ${shortName}`;
+  }
+  if (title.length > 60) {
+    const truncated = title.slice(0, 60);
+    const lastSpace = truncated.lastIndexOf(" ");
+    title = lastSpace > 40 ? truncated.slice(0, lastSpace) : truncated;
+  }
+
+  const hours = formatHoursRange(special.startTime, special.endTime);
+  const street = special.address && !isMapsLink(special.address) ? special.address : null;
+  const suburbName = special.chainWide ? null : primarySuburb?.name;
+
+  // "written fresh, not the poster's raw text" (per the doc) only really
+  // applies to the lead sentence below — special.description is still the
+  // poster's own text, now with price/venue/address/days/hours added ahead
+  // of it instead of being the entire description on its own.
+  const description = [
+    `${priceText ? `${priceText} ` : ""}${special.title.toLowerCase()} at ${special.venueName}${
+      street ? `, ${street}` : ""
+    }${suburbName ? ` ${suburbName}` : ""}.`,
+    `${days}.`,
+    hours ? `${hours}.` : null,
+    special.description,
+    special.url ? "See the menu." : null,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
 
   return {
     title,
@@ -142,6 +197,15 @@ export default async function SpecialDetailPage({ params }: { params: { id: stri
     expiresAt: special.expiresAt,
     expired,
     locationName: chainWide ? "All locations" : primarySuburb?.name,
+    address:
+      !chainWide && suburbList.length <= 1 && special.address && !isMapsLink(special.address) && primarySuburb
+        ? {
+            streetAddress: special.address,
+            suburb: primarySuburb.name,
+            postcode: primarySuburb.postcode,
+            state: primarySuburb.state,
+          }
+        : null,
     upvoteCount: special.upvoteCount,
     downvoteCount: special.downvoteCount,
   });

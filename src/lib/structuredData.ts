@@ -1,3 +1,5 @@
+import { SITE_URL } from "@/lib/site";
+
 // JSON.stringify alone isn't safe to drop into a <script> tag — if a user's
 // title/description ever contains the literal string "</script>", it closes
 // the tag early and whatever follows in the raw HTML gets parsed as markup
@@ -19,7 +21,20 @@ type OfferJsonLdInput = {
   priceRangeMax?: number | null;
   expiresAt?: Date | string | null;
   expired: boolean;
+  // Fallback label for the seller when there's no single street address to
+  // report (chain-wide deals, or several suburbs for one listing) — ignored
+  // once `address` below is set.
   locationName?: string;
+  // A real, resolvable street address (never a pasted Maps link — see
+  // isMapsLink in mapsLink.ts) paired with the suburb's own postcode/state,
+  // so the seller gets a proper schema.org PostalAddress instead of just a
+  // suburb name string.
+  address?: {
+    streetAddress: string;
+    suburb: string;
+    postcode: string;
+    state: string;
+  } | null;
   upvoteCount?: number;
   downvoteCount?: number;
 };
@@ -40,7 +55,20 @@ export function buildOfferJsonLd(special: OfferJsonLdInput) {
     seller: {
       "@type": "Restaurant",
       name: special.venueName,
-      ...(special.locationName && { address: special.locationName }),
+      ...(special.address
+        ? {
+            address: {
+              "@type": "PostalAddress",
+              streetAddress: special.address.streetAddress,
+              addressLocality: special.address.suburb,
+              addressRegion: special.address.state,
+              postalCode: special.address.postcode,
+              addressCountry: "AU",
+            },
+          }
+        : special.locationName
+        ? { address: special.locationName }
+        : {}),
     },
   };
 
@@ -121,6 +149,58 @@ export function buildBreadcrumbJsonLd(items: { name: string; url: string }[]) {
       position: i + 1,
       name: item.name,
       item: item.url,
+    })),
+  };
+}
+
+// Home page only (not the shared layout, so it doesn't repeat on every
+// page) — lets Google attribute the site name "LunchSpecial" above search
+// results instead of showing a bare domain.
+export function buildWebsiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "LunchSpecial",
+    url: SITE_URL,
+    inLanguage: "en-AU",
+  };
+}
+
+type OrganizationJsonLdInput = {
+  // Omit until there's a real square logo file (at least 112x112px) at a
+  // public URL — Google ignores a missing/broken logo, but pointing it at
+  // the wrong shape of image (e.g. the 1200x630 OG social card) risks it
+  // being ignored anyway, so there's no upside to a placeholder.
+  logoUrl?: string | null;
+  sameAs?: string[];
+};
+
+export function buildOrganizationJsonLd(opts: OrganizationJsonLdInput = {}) {
+  const jsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "LunchSpecial",
+    url: SITE_URL,
+  };
+  if (opts.logoUrl) jsonLd.logo = opts.logoUrl;
+  if (opts.sameAs?.length) jsonLd.sameAs = opts.sameAs;
+  return jsonLd;
+}
+
+// Lists every deal shown on a suburb page, in the same order the page shows
+// them — gives search engines (and AI crawlers) the full set of offers a
+// suburb page is about, on top of the BreadcrumbList already there.
+export function buildSuburbItemListJsonLd(input: { suburbName: string; deals: { url: string; name: string }[] }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: `Lunch specials in ${input.suburbName}`,
+    numberOfItems: input.deals.length,
+    itemListElement: input.deals.map((deal, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: deal.url,
+      name: deal.name,
     })),
   };
 }

@@ -5,15 +5,25 @@ import { prisma } from "@/lib/prisma";
 import SpecialCard from "@/components/SpecialCard";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
-import { buildBreadcrumbJsonLd, safeJsonLd } from "@/lib/structuredData";
+import { buildBreadcrumbJsonLd, buildSuburbItemListJsonLd, safeJsonLd } from "@/lib/structuredData";
+import { specialSlug } from "@/lib/slugify";
 import { getSuburbBySlugCached, getSuburbHasLocalSpecialCached, getSuburbSpecialsCached } from "@/lib/cachedQueries";
+
+// Lowest usable single price among the deals shown, for the title/
+// description — percentage-off-only deals have no absolute price to
+// compare, so they're skipped rather than treated as $0.
+function cheapestPriced(specials: { specialPrice: number | null; priceRangeMin: number | null; title: string }[]) {
+  const priced = specials
+    .map((special) => ({ special, price: special.specialPrice ?? special.priceRangeMin }))
+    .filter((p): p is { special: typeof specials[number]; price: number } => p.price != null);
+  if (priced.length === 0) return null;
+  return priced.reduce((min, p) => (p.price < min.price ? p : min));
+}
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const suburb = await getSuburbBySlugCached(params.slug);
   if (!suburb) return {};
 
-  const title = `Lunch specials in ${suburb.name} | LunchSpecial`;
-  const description = `Crowdsourced lunch specials near ${suburb.name}, ${suburb.state} — browse what's on, posted by the community.`;
   const canonical = `/suburbs/${suburb.slug}`;
 
   // A suburb with no locally-posted special still renders a page (chain-wide
@@ -22,7 +32,37 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   // it just duplicates thousands of near-identical pages. noindex until it
   // earns its first real local special; follow stays true so link equity
   // still flows through to pages that are worth indexing.
-  const hasLocalSpecial = await getSuburbHasLocalSpecialCached(suburb.id);
+  const [specials, hasLocalSpecial] = await Promise.all([
+    getSuburbSpecialsCached(suburb.id),
+    getSuburbHasLocalSpecialCached(suburb.id),
+  ]);
+
+  const count = specials.length;
+  const cheapest = cheapestPriced(specials);
+
+  let title: string;
+  let description: string;
+
+  if (count === 0) {
+    title = `${suburb.name} Lunch Specials | LunchSpecial`;
+    description = `Lunch specials in ${suburb.name} ${suburb.postcode}, checked by hand. New deals are added as they're posted.`;
+  } else if (count === 1 && cheapest) {
+    title = `${suburb.name} Lunch Special: ${cheapest.special.title} $${cheapest.price.toFixed(2)}`;
+    description = `1 lunch special in ${suburb.name} ${suburb.postcode} right now: ${cheapest.special.title.toLowerCase()} from $${cheapest.price.toFixed(
+      2
+    )}. Prices, days and menu, checked by hand.`;
+  } else if (cheapest) {
+    const minWhole = Math.floor(cheapest.price);
+    title = `${suburb.name} Lunch Specials: ${count} Deals from $${minWhole} | LunchSpecial`;
+    if (title.length > 60) title = `${suburb.name} Lunch Specials: ${count} Deals from $${minWhole}`;
+    description = `${count} lunch specials in ${suburb.name} ${suburb.postcode} right now, from $${cheapest.price.toFixed(
+      2
+    )} ${cheapest.special.title.toLowerCase()}. Prices, days and menus for each deal, checked by hand.`;
+  } else {
+    // count > 0 but every deal is percentage-off-only, so there's no price to lead with.
+    title = `${suburb.name} Lunch Specials: ${count} Deals | LunchSpecial`;
+    description = `${count} lunch specials in ${suburb.name} ${suburb.postcode} right now. Prices, days and menus for each deal, checked by hand.`;
+  }
 
   return {
     title,
@@ -52,9 +92,18 @@ export default async function SuburbPage({ params }: { params: { slug: string } 
     { name: suburb.name, url: `${SITE_URL}/suburbs/${suburb.slug}` },
   ]);
 
+  const itemListJsonLd = buildSuburbItemListJsonLd({
+    suburbName: suburb.name,
+    deals: specials.map((special) => ({
+      url: `${SITE_URL}/specials/${specialSlug(special)}`,
+      name: `${special.title} at ${special.venueName}`,
+    })),
+  });
+
   return (
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(itemListJsonLd) }} />
       <h1 className="text-xl font-bold mb-1">Lunch specials in {suburb.name}</h1>
       <p className="text-sm text-gray-500 mb-4">{suburb.postcode}, {suburb.state}</p>
       <div className="flex flex-col gap-3">
