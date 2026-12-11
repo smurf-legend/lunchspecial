@@ -20,11 +20,13 @@ function suburbDisplayName(suburb: { name: string }): string {
 
 // Lowest usable single price among the deals shown, for the title/
 // description — percentage-off-only deals have no absolute price to
-// compare, so they're skipped rather than treated as $0.
+// compare, so they're skipped. A specialPrice of exactly 0 (a free add-on
+// like "Free Soup Base with Hotpot Order", not a standalone priced deal)
+// is skipped too — "Deals from $0" reads as broken, not as a bargain.
 function cheapestPriced(specials: { specialPrice: number | null; priceRangeMin: number | null; title: string }[]) {
   const priced = specials
     .map((special) => ({ special, price: special.specialPrice ?? special.priceRangeMin }))
-    .filter((p): p is { special: typeof specials[number]; price: number } => p.price != null);
+    .filter((p): p is { special: typeof specials[number]; price: number } => p.price != null && p.price > 0);
   if (priced.length === 0) return null;
   return priced.reduce((min, p) => (p.price < min.price ? p : min));
 }

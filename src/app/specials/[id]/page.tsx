@@ -42,8 +42,12 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     ? `${special.venueName} ${primarySuburb.name}`
     : special.venueName;
 
+  // specialPrice === 0 is a free add-on (e.g. "Free Soup Base with Hotpot
+  // Order"), not a priced deal — "$0" read as broken rather than free, and
+  // the deal's own title already says "Free", so this is treated the same
+  // as having no single price to report rather than forced into formatPrice.
   const priceText =
-    special.specialPrice != null
+    special.specialPrice != null && special.specialPrice !== 0
       ? formatPrice(special.specialPrice)
       : special.discountPercent != null
       ? `${special.discountPercent}% off`
