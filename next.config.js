@@ -6,6 +6,10 @@ const nextConfig = {
     return [
       { source: "/:state(nsw|vic|qld|wa|sa|tas|act|nt)", destination: "/", permanent: true },
       { source: "/regions/:path*", destination: "/", permanent: true },
+      // /suburbs/cbd is now the one Sydney CBD page (see the cbd/sydney
+      // suburb merge) — to the homepage, not /suburbs/cbd, because someone
+      // searching "Sydney" means the whole city, not specifically the CBD.
+      { source: "/suburbs/sydney", destination: "/", permanent: true },
     ];
   },
 };

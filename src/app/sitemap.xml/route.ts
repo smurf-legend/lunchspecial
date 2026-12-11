@@ -67,7 +67,14 @@ export async function GET() {
   // basing this on chain-wide presence was backwards and had been flooding
   // the sitemap with ~17k near-duplicate pages.
   const suburbs = await prisma.suburb.findMany({
-    where: { specials: { some: { special: { hidden: false, needsReview: false } } } },
+    where: {
+      // /suburbs/sydney now permanently redirects to the homepage (the cbd/
+      // sydney suburb merge — see next.config.js) — excluded explicitly so
+      // it drops out of the sitemap immediately, without waiting on the
+      // data migration that moves its venues to /suburbs/cbd to actually run.
+      slug: { not: "sydney" },
+      specials: { some: { special: { hidden: false, needsReview: false } } },
+    },
     select: { slug: true },
   });
 

@@ -9,6 +9,12 @@ const SYDNEY_SUBURBS = [
   { name: "Surry Hills", postcode: "2010", region: "Central" },
   { name: "Newtown", postcode: "2042", region: "Central" },
   { name: "Bondi", postcode: "2026", region: "East" },
+  // Display name is "Sydney CBD" in production (see the cbd/sydney suburb
+  // merge migration) — kept as plain "CBD" here because this array derives
+  // the row's slug from its name (slugify("Sydney CBD") would produce
+  // "sydney-cbd", not the "cbd" slug every /suburbs/cbd link and redirect
+  // depends on). suburbDisplayName() in the suburb page applies the
+  // "Sydney CBD" display name regardless of this row's stored name.
   { name: "CBD", postcode: "2000", region: "Central" },
   { name: "Chippendale", postcode: "2008", region: "Central" },
   { name: "Marrickville", postcode: "2204", region: "Central" },

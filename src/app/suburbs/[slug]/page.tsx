@@ -9,6 +9,15 @@ import { buildBreadcrumbJsonLd, buildSuburbItemListJsonLd, safeJsonLd } from "@/
 import { specialSlug } from "@/lib/slugify";
 import { getSuburbBySlugCached, getSuburbHasLocalSpecialCached, getSuburbSpecialsCached } from "@/lib/cachedQueries";
 
+// "CBD" alone is ambiguous outside Sydney and reads oddly in a title or
+// heading — the SEO titles doc's rule is to always display "Sydney CBD".
+// The production Suburb row is still named plain "CBD" until the
+// cbd/sydney merge migration is actually run, so this keeps the page
+// correct in the meantime; it's a no-op once that row is renamed.
+function suburbDisplayName(suburb: { name: string }): string {
+  return suburb.name === "CBD" ? "Sydney CBD" : suburb.name;
+}
+
 // Lowest usable single price among the deals shown, for the title/
 // description — percentage-off-only deals have no absolute price to
 // compare, so they're skipped rather than treated as $0.
@@ -39,29 +48,30 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
   const count = specials.length;
   const cheapest = cheapestPriced(specials);
+  const name = suburbDisplayName(suburb);
 
   let title: string;
   let description: string;
 
   if (count === 0) {
-    title = `${suburb.name} Lunch Specials | LunchSpecial`;
-    description = `Lunch specials in ${suburb.name} ${suburb.postcode}, checked by hand. New deals are added as they're posted.`;
+    title = `${name} Lunch Specials | LunchSpecial`;
+    description = `Lunch specials in ${name} ${suburb.postcode}, checked by hand. New deals are added as they're posted.`;
   } else if (count === 1 && cheapest) {
-    title = `${suburb.name} Lunch Special: ${cheapest.special.title} $${cheapest.price.toFixed(2)}`;
-    description = `1 lunch special in ${suburb.name} ${suburb.postcode} right now: ${cheapest.special.title.toLowerCase()} from $${cheapest.price.toFixed(
+    title = `${name} Lunch Special: ${cheapest.special.title} $${cheapest.price.toFixed(2)}`;
+    description = `1 lunch special in ${name} ${suburb.postcode} right now: ${cheapest.special.title.toLowerCase()} from $${cheapest.price.toFixed(
       2
     )}. Prices, days and menu, checked by hand.`;
   } else if (cheapest) {
     const minWhole = Math.floor(cheapest.price);
-    title = `${suburb.name} Lunch Specials: ${count} Deals from $${minWhole} | LunchSpecial`;
-    if (title.length > 60) title = `${suburb.name} Lunch Specials: ${count} Deals from $${minWhole}`;
-    description = `${count} lunch specials in ${suburb.name} ${suburb.postcode} right now, from $${cheapest.price.toFixed(
+    title = `${name} Lunch Specials: ${count} Deals from $${minWhole} | LunchSpecial`;
+    if (title.length > 60) title = `${name} Lunch Specials: ${count} Deals from $${minWhole}`;
+    description = `${count} lunch specials in ${name} ${suburb.postcode} right now, from $${cheapest.price.toFixed(
       2
     )} ${cheapest.special.title.toLowerCase()}. Prices, days and menus for each deal, checked by hand.`;
   } else {
     // count > 0 but every deal is percentage-off-only, so there's no price to lead with.
-    title = `${suburb.name} Lunch Specials: ${count} Deals | LunchSpecial`;
-    description = `${count} lunch specials in ${suburb.name} ${suburb.postcode} right now. Prices, days and menus for each deal, checked by hand.`;
+    title = `${name} Lunch Specials: ${count} Deals | LunchSpecial`;
+    description = `${count} lunch specials in ${name} ${suburb.postcode} right now. Prices, days and menus for each deal, checked by hand.`;
   }
 
   return {
@@ -87,13 +97,15 @@ export default async function SuburbPage({ params }: { params: { slug: string } 
   ]);
   const favoritedIds = new Set(favorites.map((f) => f.specialId));
 
+  const name = suburbDisplayName(suburb);
+
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Home", url: SITE_URL },
-    { name: suburb.name, url: `${SITE_URL}/suburbs/${suburb.slug}` },
+    { name, url: `${SITE_URL}/suburbs/${suburb.slug}` },
   ]);
 
   const itemListJsonLd = buildSuburbItemListJsonLd({
-    suburbName: suburb.name,
+    suburbName: name,
     deals: specials.map((special) => ({
       url: `${SITE_URL}/specials/${specialSlug(special)}`,
       name: `${special.title} at ${special.venueName}`,
@@ -104,7 +116,7 @@ export default async function SuburbPage({ params }: { params: { slug: string } 
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(itemListJsonLd) }} />
-      <h1 className="text-xl font-bold mb-1">Lunch specials in {suburb.name}</h1>
+      <h1 className="text-xl font-bold mb-1">Lunch specials in {name}</h1>
       <p className="text-sm text-gray-500 mb-4">{suburb.postcode}, {suburb.state}</p>
       <div className="flex flex-col gap-3">
         {specials.map((special) => (
@@ -117,7 +129,7 @@ export default async function SuburbPage({ params }: { params: { slug: string } 
         ))}
         {specials.length === 0 && (
           <p className="text-gray-500 text-center py-12">
-            No lunch specials in {suburb.name} yet — be the first to post one.
+            No lunch specials in {name} yet — be the first to post one.
           </p>
         )}
       </div>
