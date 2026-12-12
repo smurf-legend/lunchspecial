@@ -187,22 +187,64 @@ export function buildOrganizationJsonLd(opts: OrganizationJsonLdInput = {}) {
   return jsonLd;
 }
 
-// Lists every deal shown on a suburb, price or day landing page, in the
-// same order the page shows them — gives search engines (and AI crawlers)
-// the full set of offers a page is about, on top of the BreadcrumbList
-// already there. `listName` is the page's own heading, e.g. "Lunch
-// specials in Surry Hills" or "Friday lunch specials in Sydney".
-export function buildDealListJsonLd(input: { listName: string; deals: { url: string; name: string }[] }) {
+// Plain link list — every suburb on /suburbs, every article on /table-talk.
+// No price/seller to report here (these aren't deals), just the set of
+// pages a directory/index page links to, in the order it shows them.
+export function buildLinkListJsonLd(input: { listName: string; items: { url: string; name: string }[] }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: input.listName,
+    numberOfItems: input.items.length,
+    itemListElement: input.items.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: item.url,
+      name: item.name,
+    })),
+  };
+}
+
+// Lists every deal shown on the home, suburb, or a price/day landing page,
+// in the same order the page shows them — gives search engines (and AI
+// crawlers) the full set of offers a page is about, each with its own
+// price and venue, on top of the BreadcrumbList already there. `listName`
+// is the page's own heading, e.g. "Lunch specials in Surry Hills" or
+// "Friday lunch specials in Sydney". Mirrors how buildOfferJsonLd prices a
+// single special's own detail page: a fixed price, a price range (a whole
+// specials menu), or neither (a percentage-off deal has no single price).
+export function buildDealListJsonLd(input: {
+  listName: string;
+  deals: {
+    url: string;
+    name: string;
+    venueName?: string;
+    price?: number | null;
+    priceRangeMin?: number | null;
+    priceRangeMax?: number | null;
+  }[];
+}) {
   return {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: input.listName,
     numberOfItems: input.deals.length,
-    itemListElement: input.deals.map((deal, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      url: deal.url,
-      name: deal.name,
-    })),
+    itemListElement: input.deals.map((deal, i) => {
+      const item: Record<string, unknown> = {
+        "@type": "Offer",
+        name: deal.name,
+        url: deal.url,
+      };
+      if (deal.venueName) item.seller = { "@type": "Restaurant", name: deal.venueName };
+      if (deal.price != null) {
+        item.price = deal.price;
+        item.priceCurrency = "AUD";
+      } else if (deal.priceRangeMin != null && deal.priceRangeMax != null) {
+        item.lowPrice = deal.priceRangeMin;
+        item.highPrice = deal.priceRangeMax;
+        item.priceCurrency = "AUD";
+      }
+      return { "@type": "ListItem", position: i + 1, item };
+    }),
   };
 }

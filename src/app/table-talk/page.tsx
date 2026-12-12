@@ -1,6 +1,9 @@
 import { Metadata } from "next";
 import { getBlogListCached } from "@/lib/cachedQueries";
 import BlogCard from "@/components/BlogCard";
+import { SITE_URL } from "@/lib/site";
+import { blogPostSlug } from "@/lib/slugify";
+import { buildBreadcrumbJsonLd, buildLinkListJsonLd, safeJsonLd } from "@/lib/structuredData";
 
 // Previously had no metadata of its own, so it inherited the homepage's
 // title/description from the root layout — Google saw two pages saying the
@@ -38,8 +41,22 @@ export default async function BlogPage() {
       new Date(b.publishAt ?? b.createdAt).getTime() - new Date(a.publishAt ?? a.createdAt).getTime()
   );
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", url: SITE_URL },
+    { name: "Table Talk", url: `${SITE_URL}/table-talk` },
+  ]);
+  const itemListJsonLd = buildLinkListJsonLd({
+    listName: "Table Talk articles",
+    items: posts.map((post) => ({
+      url: `${SITE_URL}/table-talk/${blogPostSlug(post)}`,
+      name: post.title,
+    })),
+  });
+
   return (
     <div className="flex flex-col gap-4">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(itemListJsonLd) }} />
       <div>
         <h1 className="text-2xl font-bold">Table Talk</h1>
         <p className="text-sm text-gray-500">Articles, opinions, and news from the LunchSpecial team.</p>

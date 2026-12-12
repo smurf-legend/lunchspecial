@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { getLiveSuburbsCached } from "@/lib/cachedQueries";
 import { SUBURB_DISPLAY_NAMES } from "@/lib/suburbContent";
+import { SITE_URL } from "@/lib/site";
+import { buildBreadcrumbJsonLd, buildLinkListJsonLd, safeJsonLd } from "@/lib/structuredData";
 
 const title = "Lunch Specials by Suburb in Sydney | LunchSpecial";
 const description =
@@ -26,8 +28,22 @@ export default async function SuburbsDirectoryPage() {
     suburbDisplayName(a).localeCompare(suburbDisplayName(b))
   );
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", url: SITE_URL },
+    { name: "Suburbs", url: `${SITE_URL}/suburbs` },
+  ]);
+  const itemListJsonLd = buildLinkListJsonLd({
+    listName: "Lunch specials by suburb",
+    items: sorted.map((suburb) => ({
+      url: `${SITE_URL}/suburbs/${suburb.slug}`,
+      name: suburbDisplayName(suburb),
+    })),
+  });
+
   return (
     <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(itemListJsonLd) }} />
       <h1 className="text-xl font-bold mb-1">Lunch specials by suburb</h1>
       <p className="text-sm text-gray-500 mb-4">
         {sorted.length} suburbs with a live lunch special right now.

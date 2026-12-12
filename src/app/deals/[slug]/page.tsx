@@ -115,7 +115,11 @@ export default async function DealLandingPage({
     listName: heading,
     deals: [...localSpecials, ...chainWideSpecials].map((special) => ({
       url: `${SITE_URL}/specials/${specialSlug(special)}`,
-      name: `${special.title} at ${special.venueName}`,
+      name: special.title,
+      venueName: special.venueName,
+      price: special.specialPrice,
+      priceRangeMin: special.priceRangeMin,
+      priceRangeMax: special.priceRangeMax,
     })),
   });
 

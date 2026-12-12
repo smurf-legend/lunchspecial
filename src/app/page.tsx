@@ -8,7 +8,9 @@ import NewsletterSignup from "@/components/NewsletterSignup";
 import { PRICE_TIER_LABELS } from "@/lib/priceTiers";
 import { getHomeSpecialsCached, getQualifyingLandingPagesCached } from "@/lib/cachedQueries";
 import { landingPageHeading } from "@/lib/dealLandingPages";
-import { buildWebsiteJsonLd, buildOrganizationJsonLd, safeJsonLd } from "@/lib/structuredData";
+import { SITE_URL } from "@/lib/site";
+import { specialSlug } from "@/lib/slugify";
+import { buildWebsiteJsonLd, buildOrganizationJsonLd, buildDealListJsonLd, safeJsonLd } from "@/lib/structuredData";
 
 // Each tier also matches range-priced specials (a whole specials menu
 // rather than one item) — "under" tiers check the range's low end (does
@@ -219,11 +221,31 @@ export default async function HomePage({
 
   const websiteJsonLd = buildWebsiteJsonLd();
   const organizationJsonLd = buildOrganizationJsonLd();
+  // Only the current page's own results, same as the deal/suburb landing
+  // pages — not every listing in the database, which would say nothing
+  // about what's actually shown here.
+  const itemListJsonLd =
+    displaySpecials.length > 0
+      ? buildDealListJsonLd({
+          listName: matchedSuburbs[0]?.name ? `Lunch specials in ${matchedSuburbs[0].name}` : "Lunch specials in Sydney",
+          deals: displaySpecials.map((special) => ({
+            url: `${SITE_URL}/specials/${specialSlug(special)}`,
+            name: special.title,
+            venueName: special.venueName,
+            price: special.specialPrice,
+            priceRangeMin: special.priceRangeMin,
+            priceRangeMax: special.priceRangeMax,
+          })),
+        })
+      : null;
 
   return (
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationJsonLd) }} />
+      {itemListJsonLd && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(itemListJsonLd) }} />
+      )}
 
       <div className="flex items-start gap-2 text-sm bg-blue-50 border border-blue-200 text-blue-900 rounded-lg px-3 py-2 mb-3">
         <span>
