@@ -88,6 +88,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/suburbs" className="hover:text-gray-600">
               Browse by Suburb
             </Link>
+            <Link href="/christmas-lunch-specials" className="hover:text-gray-600">
+              Christmas Lunch Specials
+            </Link>
             {footerLandingPages.map((p) => (
               <Link key={p.slug} href={`/deals/${p.slug}`} className="hover:text-gray-600">
                 Lunch {p.label}

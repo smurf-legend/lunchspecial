@@ -91,6 +91,7 @@ export async function GET() {
   const staticRoutes: Entry[] = [
     { url: SITE_URL, changeFrequency: "hourly", priority: 1 },
     { url: `${SITE_URL}/suburbs`, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${SITE_URL}/christmas-lunch-specials`, changeFrequency: "daily", priority: 0.6 },
     { url: `${SITE_URL}/table-talk`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     ...landingPageRoutes,
