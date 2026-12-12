@@ -5,6 +5,7 @@ import { compressImage } from "@/lib/compressImage";
 import SuburbPicker from "@/components/SuburbPicker";
 import SuburbAutocomplete from "@/components/SuburbAutocomplete";
 import VideoLinksInput from "@/components/VideoLinksInput";
+import MarkCheckedButton from "@/components/MarkCheckedButton";
 import { specialSlug } from "@/lib/slugify";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -38,6 +39,7 @@ type SpecialData = {
   greatValue: boolean;
   membersOnly: boolean;
   deliveryAvailable: boolean;
+  lastCheckedAt: string | Date | null;
   categories: { category: { slug: string } }[];
 };
 
@@ -274,9 +276,21 @@ export default function EditSpecialForm({
     router.refresh();
   }
 
+  const isAdminEdit = apiBase === "/api/admin/specials";
+
   return (
     <div className="max-w-xl mx-auto bg-white p-6 rounded-lg border">
       <h1 className="text-xl font-bold mb-4">Edit lunch special</h1>
+      {isAdminEdit && (
+        <div className="flex items-center justify-between bg-gray-50 border rounded-lg px-3 py-2 mb-4 text-sm">
+          <span className="text-gray-600">
+            {special.lastCheckedAt
+              ? `Last checked ${new Date(special.lastCheckedAt).toLocaleDateString("en-AU")}`
+              : "Never checked"}
+          </span>
+          <MarkCheckedButton specialId={special.id} />
+        </div>
+      )}
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <div>
           <input

@@ -1,5 +1,15 @@
 # Listing audit — 11 Dec 2026
 
+**Update, 12 Dec 2026: finding C (addresses) is resolved.** All 70 listings this
+audit flagged now have a real street address in the production database —
+backfilled by hand from each venue's own site/listing, plus splitting the two
+multi-branch chains (500 Degrees Steakhouse, Ayada Thai) into one listing per
+branch with that branch's own address. A fresh check (12 Dec 2026) finds only
+2 listings anywhere in the live catalog without a real address: Chargrill
+Charlie's 2 chain-wide deals, which are address-less by design (no single
+location to point to). Everything below is left as it was written, as a
+record of what the audit found before the fix.
+
 Read-only pass over all 559 live specials. Nothing in the database was changed. Where a fix script exists, it's noted below and is dry-run by default; none of them were run.
 
 ## Findings

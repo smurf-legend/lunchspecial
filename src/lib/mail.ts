@@ -129,6 +129,39 @@ export async function sendTipSubmissionEmail(details: string, link: string | nul
   }
 }
 
+export async function sendClaimRequestEmail(claim: {
+  specialId: string;
+  specialTitle: string;
+  venueName: string;
+  name: string;
+  email: string;
+  message: string;
+}) {
+  if (!process.env.RESEND_API_KEY) {
+    console.error("[mail] RESEND_API_KEY is not set — skipping claim request email");
+    return;
+  }
+
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to: ADMIN_EMAIL,
+    subject: `Claim request: ${claim.venueName}`,
+    html: `
+      <p>Someone asking to update <strong>${claim.venueName}</strong>'s listing — "${claim.specialTitle}":</p>
+      <p style="white-space:pre-line;background:#f7f7f7;padding:12px;border-radius:6px;">${claim.message}</p>
+      <p>From: ${claim.name} — ${claim.email}</p>
+      <p>Not verified as the actual venue — check before changing anything.</p>
+      <p><a href="${SITE_URL}/specials/${claim.specialId}" style="color:#ea580c;">View the listing →</a></p>
+      <p><a href="${SITE_URL}/kitchen/claims" style="color:#ea580c;">Review in the kitchen →</a></p>
+    `,
+  });
+
+  if (error) {
+    console.error("[mail] Failed to send claim request email:", error);
+  }
+}
+
 export async function sendNewSignupEmail(user: { name: string; email: string }) {
   if (!process.env.RESEND_API_KEY) {
     console.error("[mail] RESEND_API_KEY is not set — skipping new signup email");

@@ -399,6 +399,14 @@ export default async function SpecialDetailPage({ params }: { params: { id: stri
             {suburbList.length <= 1 && special.address && !isMapsLink(special.address) && (
               <span className="text-gray-500">{special.address}</span>
             )}
+            {!isAdmin && (
+              <Link
+                href={`/specials/${special.id}/claim`}
+                className="text-gray-400 hover:text-orange-600 underline decoration-dotted"
+              >
+                Run this venue? Claim this listing
+              </Link>
+            )}
           </div>
 
           {chainWide && (

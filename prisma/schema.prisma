@@ -140,6 +140,15 @@ model Special {
 
   createdAt    DateTime  @default(now())
 
+  // When someone last confirmed this listing's price/hours/details are
+  // still accurate — set to now() at creation (the poster is vouching for
+  // it right then) and again whenever an admin uses "Mark checked" during a
+  // review sweep. Null means a pre-existing row from before this field
+  // existed, never explicitly confirmed — treated the same as "overdue" by
+  // the 60-day staleness check in /kitchen/stale-check, which is the
+  // correct, honest starting state rather than backfilling a fake date.
+  lastCheckedAt DateTime?
+
   // Admin moderation: hidden specials are excluded from all public listings
   // and the detail page 404s for non-admins, but the row is kept (not
   // deleted) so an admin can review and unhide it.
@@ -183,6 +192,7 @@ model Special {
   comments     Comment[]
   categories   SpecialCategory[]
   notifications Notification[]
+  claimRequests ClaimRequest[]
 
   // denormalized score for fast sorting; kept in sync on vote create/delete
   score        Int       @default(0)
@@ -416,6 +426,30 @@ model SpecialSubmission {
 
   @@index([status])
   @@index([createdAt])
+}
+
+// A venue (or someone claiming to represent one) asking to update their
+// own listing's price/hours — surfaced to an admin rather than edited
+// automatically, since there's no way here to verify the claimant actually
+// runs the venue. Kept separate from SpecialSubmission (that's a brand new
+// deal with no listing yet; this is "this existing listing is wrong").
+model ClaimRequest {
+  id        String   @id @default(cuid())
+  specialId String
+  special   Special  @relation(fields: [specialId], references: [id], onDelete: Cascade)
+
+  name    String
+  email   String
+  message String // what's changed — new price, new hours, anything else
+
+  createdAt DateTime @default(now())
+
+  // "pending" | "resolved" — same simple string-enum style as
+  // SpecialSubmission.status rather than a separate boolean.
+  status String @default("pending")
+
+  @@index([status])
+  @@index([specialId])
 }
 
 // Singleton row (id fixed at 1) holding the admin-editable digest

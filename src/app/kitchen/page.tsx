@@ -50,7 +50,9 @@ export default async function AdminPage({
       }
     : {};
 
-  const [specials, totalMatching, suburbs, categories, userCount, totalSpecials, totalComments, totalBlogPosts, needsReviewCount, pendingTipCount, googleOAuthCredential] =
+  const staleCutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
+
+  const [specials, totalMatching, suburbs, categories, userCount, totalSpecials, totalComments, totalBlogPosts, needsReviewCount, pendingTipCount, staleCount, pendingClaimCount, googleOAuthCredential] =
     await Promise.all([
       prisma.special.findMany({
         where,
@@ -72,6 +74,8 @@ export default async function AdminPage({
       prisma.blogPost.count(),
       prisma.special.count({ where: { needsReview: true } }),
       prisma.specialSubmission.count({ where: { status: "pending" } }),
+      prisma.special.count({ where: { hidden: false, OR: [{ lastCheckedAt: null }, { lastCheckedAt: { lt: staleCutoff } }] } }),
+      prisma.claimRequest.count({ where: { status: "pending" } }),
       prisma.googleOAuthCredential.findUnique({ where: { id: 1 }, select: { updatedAt: true } }),
     ]);
 
@@ -104,6 +108,14 @@ export default async function AdminPage({
           {" · "}
           <Link href="/kitchen/submissions" className="text-orange-600 hover:underline">
             {pendingTipCount} tip{pendingTipCount === 1 ? "" : "s"} submitted
+          </Link>
+          {" · "}
+          <Link href="/kitchen/stale-check" className="text-orange-600 hover:underline">
+            {staleCount} not checked in 60d
+          </Link>
+          {" · "}
+          <Link href="/kitchen/claims" className="text-orange-600 hover:underline">
+            {pendingClaimCount} claim{pendingClaimCount === 1 ? "" : "s"} pending
           </Link>
           {" · "}
           <Link href="/kitchen/mailing-list" className="text-orange-600 hover:underline">

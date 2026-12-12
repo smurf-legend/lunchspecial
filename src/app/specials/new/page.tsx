@@ -79,6 +79,7 @@ export default function NewSpecialPage() {
   if (status === "loading") return null;
 
   const isGuest = !session;
+  const isAdmin = (session?.user as any)?.role === "admin";
 
   function toggleDay(day: string) {
     setForm((f) => ({
@@ -253,6 +254,12 @@ export default function NewSpecialPage() {
     const { urls: imageUrls, error: imageError } = await resolveImageUrls();
     if (imageError) {
       setError(imageError);
+      setLoading(false);
+      return;
+    }
+
+    if (isAdmin && (imageUrls ?? []).length === 0) {
+      setError("An image is required when posting as an admin.");
       setLoading(false);
       return;
     }
@@ -623,11 +630,12 @@ export default function NewSpecialPage() {
         </div>
 
         <div>
-          <p className="text-sm font-medium mb-1">Photos (optional)</p>
+          <p className="text-sm font-medium mb-1">Photos {isAdmin ? "(required)" : "(optional)"}</p>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
             multiple
+            required={isAdmin && imagePreviews.length === 0 && !imageUrlInput}
             onChange={handleImageSelect}
             className="text-sm"
           />

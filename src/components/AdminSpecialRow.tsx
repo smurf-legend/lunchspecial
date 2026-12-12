@@ -4,6 +4,9 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { isExpired } from "@/lib/dealStatus";
 import { specialSlug } from "@/lib/slugify";
+import MarkCheckedButton from "@/components/MarkCheckedButton";
+
+const STALE_DAYS = 60;
 
 type Special = {
   id: string;
@@ -14,6 +17,7 @@ type Special = {
   expiresAt: string | Date | null;
   hidden: boolean;
   needsReview: boolean;
+  lastCheckedAt: string | Date | null;
   author: { name: string | null; email: string };
   suburbs: { suburb: { name: string } }[];
   chainWide: boolean;
@@ -77,6 +81,9 @@ export default function AdminSpecialRow({ special }: { special: Special }) {
 
   if (removed) return null;
 
+  const isStale =
+    !special.lastCheckedAt || Date.now() - new Date(special.lastCheckedAt).getTime() > STALE_DAYS * 24 * 60 * 60 * 1000;
+
   return (
     <div className="flex items-center justify-between flex-wrap gap-3 p-3 text-sm">
       <div>
@@ -106,7 +113,12 @@ export default function AdminSpecialRow({ special }: { special: Special }) {
             ? `${special.suburbs[0].suburb.name} +${special.suburbs.length - 1} more`
             : special.suburbs[0]?.suburb.name}{" "}
           · by {special.author.name} ({special.author.email}) · score {special.score} ·{" "}
-          {special._count.comments} comments
+          {special._count.comments} comments ·{" "}
+          <span className={isStale ? "text-amber-600 font-medium" : undefined}>
+            {special.lastCheckedAt
+              ? `checked ${new Date(special.lastCheckedAt).toLocaleDateString("en-AU")}`
+              : "never checked"}
+          </span>
         </p>
       </div>
       <div className="flex gap-2 flex-wrap">
@@ -117,6 +129,7 @@ export default function AdminSpecialRow({ special }: { special: Special }) {
         >
           Edit
         </Link>
+        <MarkCheckedButton specialId={special.id} />
         <button
           disabled={togglingHidden}
           onClick={toggleHidden}

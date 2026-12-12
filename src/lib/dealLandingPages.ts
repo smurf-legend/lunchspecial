@@ -31,12 +31,19 @@ export function getLandingPageDef(slug: string): LandingPageDef | undefined {
 // another purchase (e.g. "Free Soup Base with Hotpot Order"), not a
 // standalone lunch, and letting them into "under $15" would be technically
 // true but misleading as the page's headline deal.
+//
+// For a price range (e.g. $25–$40), the *top* of the range is what decides
+// whether it belongs on a given tier — filtering on priceRangeMin would let
+// a $25–$40 "specials menu" onto the Under $30 page even though most of
+// what's on it costs more than $30. Threshold comparisons are inclusive
+// (<=): "at or under the limit" per the brief, so a $15.00 deal counts
+// toward Under $15.
 export function landingPageWhere(def: LandingPageDef): any {
   if (def.kind === "price") {
     return {
       OR: [
-        { specialPrice: { gt: 0, lt: def.threshold } },
-        { priceRangeMin: { gt: 0, lt: def.threshold } },
+        { specialPrice: { gt: 0, lte: def.threshold } },
+        { AND: [{ priceRangeMin: { gt: 0 } }, { priceRangeMax: { lte: def.threshold } }] },
       ],
     };
   }

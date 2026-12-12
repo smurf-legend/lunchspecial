@@ -51,6 +51,7 @@ export async function POST(
       expiresAt: source.expiresAt,
       chainWide: source.chainWide,
       greatValue: source.greatValue,
+      lastCheckedAt: new Date(),
       authorId: (session.user as any).id,
       suburbs: {
         create: source.suburbs.map((s) => ({ suburb: { connect: { id: s.suburbId } } })),

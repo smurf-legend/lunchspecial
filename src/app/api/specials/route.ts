@@ -161,6 +161,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
+  // An admin posting directly is the catalog's own quality bar, not a
+  // crowd-sourced tip — require a real photo rather than letting an
+  // image-less listing slip in the one place it's fully avoidable. Guests
+  // and regular users keep the lower-friction optional photo (checked in
+  // the client as isAdmin, but enforced here since a client check alone
+  // can't be trusted).
+  const isAdmin = !isGuest && (session!.user as any).role === "admin";
+  if (isAdmin && !parsed.data.imageUrl) {
+    return NextResponse.json(
+      { error: { fieldErrors: { imageUrl: ["An image is required when posting as an admin"] } } },
+      { status: 400 }
+    );
+  }
+
   const { categorySlugs, suburbSlugs, confirmDuplicate, website, ...data } = parsed.data;
 
   // Bot filled in the honeypot: pretend it worked so it doesn't retry.
@@ -204,6 +218,9 @@ export async function POST(req: NextRequest) {
   const special = await prisma.special.create({
     data: {
       ...data,
+      // The poster is vouching the details are accurate right now — same
+      // starting point as the "Mark checked" action an admin uses later.
+      lastCheckedAt: new Date(),
       authorId: isGuest ? await getGuestUserId() : (session!.user as any).id,
       suburbs: {
         create: suburbs.map((s) => ({ suburb: { connect: { id: s.id } } })),
