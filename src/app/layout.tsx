@@ -64,6 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Link href="/" className="text-xl font-bold">LunchSpecial</Link>
               <nav className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm font-medium items-center">
                 <Link href="/">Specials</Link>
+                <Link href="/lunch-specials-near-me">Near Me</Link>
                 <Link href="/table-talk">Table Talk</Link>
                 <Link href="/post">Add a Special</Link>
                 <NavAuth />
