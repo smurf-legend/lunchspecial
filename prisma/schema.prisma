@@ -186,6 +186,7 @@ model Special {
   // outright, so leave unset rather than guess from context).
   membersOnly      Boolean @default(false)
   deliveryAvailable Boolean @default(false)
+  takeawayOnly      Boolean @default(false)
 
   votes        Vote[]
   favorites    Favorite[]

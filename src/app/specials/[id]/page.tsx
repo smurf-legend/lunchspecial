@@ -283,6 +283,11 @@ export default async function SpecialDetailPage({ params }: { params: { id: stri
                 🛵 Delivery Available
               </span>
             )}
+            {special.takeawayOnly && (
+              <span className="bg-orange-100 text-orange-700 px-2 py-0.5 rounded text-xs font-medium">
+                🥡 Takeaway Only
+              </span>
+            )}
             {expired ? (
               <span className="bg-gray-200 text-gray-600 px-2 py-0.5 rounded text-xs font-medium">
                 Expired

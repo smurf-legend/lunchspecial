@@ -46,6 +46,7 @@ const specialSchema = z
     greatValue: z.boolean().optional().default(false),
     membersOnly: z.boolean().optional().default(false),
     deliveryAvailable: z.boolean().optional().default(false),
+    takeawayOnly: z.boolean().optional().default(false),
     categorySlugs: z.array(z.string()).optional(),
     confirmDuplicate: z.boolean().optional(),
     // Honeypot: hidden from people, so only bots fill it in.

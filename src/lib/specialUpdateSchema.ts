@@ -43,6 +43,7 @@ export const specialUpdateSchema = z
     greatValue: z.boolean().optional().default(false),
     membersOnly: z.boolean().optional().default(false),
     deliveryAvailable: z.boolean().optional().default(false),
+    takeawayOnly: z.boolean().optional().default(false),
     categorySlugs: z.array(z.string()).optional(),
   })
   .refine((data) => data.chainWide || data.suburbSlugs.length > 0, {

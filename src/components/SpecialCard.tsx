@@ -27,6 +27,7 @@ type SpecialCardType = {
   greatValue?: boolean;
   membersOnly?: boolean;
   deliveryAvailable?: boolean;
+  takeawayOnly?: boolean;
   couponCode?: string | null;
   _count?: { comments: number };
   categories?: { category: { name: string; slug: string } }[];
@@ -93,6 +94,11 @@ export default function SpecialCard({
           {special.deliveryAvailable && (
             <span className="bg-teal-100 text-teal-700 px-2 py-0.5 rounded text-xs font-medium shrink-0">
               🛵 Delivery Available
+            </span>
+          )}
+          {special.takeawayOnly && (
+            <span className="bg-orange-100 text-orange-700 px-2 py-0.5 rounded text-xs font-medium shrink-0">
+              🥡 Takeaway Only
             </span>
           )}
           {expired ? (

@@ -23,6 +23,7 @@ export default function NewSpecialPage() {
   const [greatValue, setGreatValue] = useState(false);
   const [membersOnly, setMembersOnly] = useState(false);
   const [deliveryAvailable, setDeliveryAvailable] = useState(false);
+  const [takeawayOnly, setTakeawayOnly] = useState(false);
   const [anyTime, setAnyTime] = useState(false);
   const [priceMode, setPriceMode] = useState<"fixed" | "percent" | "range">("fixed");
   const [form, setForm] = useState({
@@ -221,6 +222,7 @@ export default function NewSpecialPage() {
       greatValue,
       membersOnly,
       deliveryAvailable,
+      takeawayOnly,
       usualPrice: priceMode === "fixed" && form.usualPrice ? parseFloat(form.usualPrice) : undefined,
       specialPrice: priceMode === "fixed" ? parseFloat(form.specialPrice) : undefined,
       discountPercent: priceMode === "percent" ? parseInt(form.discountPercent, 10) : undefined,
@@ -566,6 +568,15 @@ export default function NewSpecialPage() {
             onChange={(e) => setDeliveryAvailable(e.target.checked)}
           />
           🛵 Available for delivery
+        </label>
+
+        <label className="flex items-center gap-2 text-sm text-gray-600">
+          <input
+            type="checkbox"
+            checked={takeawayOnly}
+            onChange={(e) => setTakeawayOnly(e.target.checked)}
+          />
+          🥡 Takeaway only — no dine-in for this special
         </label>
 
         <div>
