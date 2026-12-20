@@ -47,6 +47,8 @@ const specialSchema = z
     membersOnly: z.boolean().optional().default(false),
     deliveryAvailable: z.boolean().optional().default(false),
     takeawayOnly: z.boolean().optional().default(false),
+    studentDeal: z.boolean().optional().default(false),
+    studentIdRequired: z.boolean().optional().default(true),
     categorySlugs: z.array(z.string()).optional(),
     confirmDuplicate: z.boolean().optional(),
     // Honeypot: hidden from people, so only bots fill it in.

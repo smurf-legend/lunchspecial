@@ -288,6 +288,11 @@ export default async function SpecialDetailPage({ params }: { params: { id: stri
                 🥡 Takeaway Only
               </span>
             )}
+            {special.studentDeal && (
+              <span className="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded text-xs font-medium">
+                🎓 Student{special.studentIdRequired ? " (ID required)" : ""}
+              </span>
+            )}
             {expired ? (
               <span className="bg-gray-200 text-gray-600 px-2 py-0.5 rounded text-xs font-medium">
                 Expired

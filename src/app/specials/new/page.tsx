@@ -24,6 +24,8 @@ export default function NewSpecialPage() {
   const [membersOnly, setMembersOnly] = useState(false);
   const [deliveryAvailable, setDeliveryAvailable] = useState(false);
   const [takeawayOnly, setTakeawayOnly] = useState(false);
+  const [studentDeal, setStudentDeal] = useState(false);
+  const [studentIdRequired, setStudentIdRequired] = useState(true);
   const [anyTime, setAnyTime] = useState(false);
   const [priceMode, setPriceMode] = useState<"fixed" | "percent" | "range">("fixed");
   const [form, setForm] = useState({
@@ -223,6 +225,8 @@ export default function NewSpecialPage() {
       membersOnly,
       deliveryAvailable,
       takeawayOnly,
+      studentDeal,
+      studentIdRequired,
       usualPrice: priceMode === "fixed" && form.usualPrice ? parseFloat(form.usualPrice) : undefined,
       specialPrice: priceMode === "fixed" ? parseFloat(form.specialPrice) : undefined,
       discountPercent: priceMode === "percent" ? parseInt(form.discountPercent, 10) : undefined,
@@ -578,6 +582,26 @@ export default function NewSpecialPage() {
           />
           🥡 Takeaway only — no dine-in for this special
         </label>
+
+        <label className="flex items-center gap-2 text-sm text-gray-600">
+          <input
+            type="checkbox"
+            checked={studentDeal}
+            onChange={(e) => setStudentDeal(e.target.checked)}
+          />
+          🎓 Student deal
+        </label>
+
+        {studentDeal && (
+          <label className="flex items-center gap-2 text-sm text-gray-600 ml-6">
+            <input
+              type="checkbox"
+              checked={studentIdRequired}
+              onChange={(e) => setStudentIdRequired(e.target.checked)}
+            />
+            Requires showing a student card/ID
+          </label>
+        )}
 
         <div>
           <p className="text-sm font-medium mb-1">Available days</p>

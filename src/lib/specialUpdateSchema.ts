@@ -44,6 +44,8 @@ export const specialUpdateSchema = z
     membersOnly: z.boolean().optional().default(false),
     deliveryAvailable: z.boolean().optional().default(false),
     takeawayOnly: z.boolean().optional().default(false),
+    studentDeal: z.boolean().optional().default(false),
+    studentIdRequired: z.boolean().optional().default(true),
     categorySlugs: z.array(z.string()).optional(),
   })
   .refine((data) => data.chainWide || data.suburbSlugs.length > 0, {

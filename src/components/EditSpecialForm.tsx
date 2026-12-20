@@ -40,6 +40,8 @@ type SpecialData = {
   membersOnly: boolean;
   deliveryAvailable: boolean;
   takeawayOnly: boolean;
+  studentDeal: boolean;
+  studentIdRequired: boolean;
   lastCheckedAt: string | Date | null;
   categories: { category: { slug: string } }[];
 };
@@ -67,6 +69,8 @@ export default function EditSpecialForm({
   const [membersOnly, setMembersOnly] = useState(special.membersOnly);
   const [deliveryAvailable, setDeliveryAvailable] = useState(special.deliveryAvailable);
   const [takeawayOnly, setTakeawayOnly] = useState(special.takeawayOnly);
+  const [studentDeal, setStudentDeal] = useState(special.studentDeal);
+  const [studentIdRequired, setStudentIdRequired] = useState(special.studentIdRequired);
   const [anyTime, setAnyTime] = useState(!special.startTime && !special.endTime);
   const [priceMode, setPriceMode] = useState<"fixed" | "percent" | "range">(
     special.discountPercent != null ? "percent" : special.priceRangeMin != null ? "range" : "fixed"
@@ -245,6 +249,8 @@ export default function EditSpecialForm({
       membersOnly,
       deliveryAvailable,
       takeawayOnly,
+      studentDeal,
+      studentIdRequired,
       usualPrice: priceMode === "fixed" && form.usualPrice ? parseFloat(form.usualPrice) : null,
       specialPrice: priceMode === "fixed" ? parseFloat(form.specialPrice) : null,
       discountPercent: priceMode === "percent" ? parseInt(form.discountPercent, 10) : null,
@@ -546,6 +552,26 @@ export default function EditSpecialForm({
           />
           🥡 Takeaway only — no dine-in for this special
         </label>
+
+        <label className="flex items-center gap-2 text-sm text-gray-600">
+          <input
+            type="checkbox"
+            checked={studentDeal}
+            onChange={(e) => setStudentDeal(e.target.checked)}
+          />
+          🎓 Student deal
+        </label>
+
+        {studentDeal && (
+          <label className="flex items-center gap-2 text-sm text-gray-600 ml-6">
+            <input
+              type="checkbox"
+              checked={studentIdRequired}
+              onChange={(e) => setStudentIdRequired(e.target.checked)}
+            />
+            Requires showing a student card/ID
+          </label>
+        )}
 
         <div>
           <p className="text-sm font-medium mb-1">Available days</p>

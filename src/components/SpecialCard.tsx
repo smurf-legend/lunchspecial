@@ -28,6 +28,8 @@ type SpecialCardType = {
   membersOnly?: boolean;
   deliveryAvailable?: boolean;
   takeawayOnly?: boolean;
+  studentDeal?: boolean;
+  studentIdRequired?: boolean;
   couponCode?: string | null;
   _count?: { comments: number };
   categories?: { category: { name: string; slug: string } }[];
@@ -99,6 +101,11 @@ export default function SpecialCard({
           {special.takeawayOnly && (
             <span className="bg-orange-100 text-orange-700 px-2 py-0.5 rounded text-xs font-medium shrink-0">
               🥡 Takeaway Only
+            </span>
+          )}
+          {special.studentDeal && (
+            <span className="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded text-xs font-medium shrink-0">
+              🎓 Student{special.studentIdRequired ? " (ID required)" : ""}
             </span>
           )}
           {expired ? (

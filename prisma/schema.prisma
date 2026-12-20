@@ -188,6 +188,15 @@ model Special {
   deliveryAvailable Boolean @default(false)
   takeawayOnly      Boolean @default(false)
 
+  // Self-tagged: the special is specifically a student discount/price,
+  // separate from greatValue (which judges value generally, not who it's
+  // for). studentIdRequired tracks whether showing a student card/ID is
+  // actually needed, since some student deals are self-select at checkout
+  // rather than ID-gated — defaults to true since most sources state ID is
+  // required and it's safer to overstate the requirement than understate it.
+  studentDeal       Boolean @default(false)
+  studentIdRequired Boolean @default(true)
+
   votes        Vote[]
   favorites    Favorite[]
   comments     Comment[]

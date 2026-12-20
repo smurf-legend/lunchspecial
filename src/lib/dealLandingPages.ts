@@ -6,7 +6,12 @@
 // its own.
 export type LandingPageDef =
   | { slug: string; kind: "price"; threshold: number; label: string }
-  | { slug: string; kind: "day"; abbrev: string; label: string };
+  | { slug: string; kind: "day"; abbrev: string; label: string }
+  // A simple boolean-field page — currently just student deals, but kept
+  // generic (field name + its own heading/description phrasing) rather
+  // than hardcoding "student" everywhere, in case another self-tagged flag
+  // (e.g. greatValue) gets its own landing page later.
+  | { slug: string; kind: "flag"; field: "studentDeal"; label: string; whenPhrase: string };
 
 export const LANDING_PAGES: LandingPageDef[] = [
   { slug: "under-15", kind: "price", threshold: 15, label: "Under $15" },
@@ -19,6 +24,13 @@ export const LANDING_PAGES: LandingPageDef[] = [
   { slug: "friday", kind: "day", abbrev: "Fri", label: "Friday" },
   { slug: "saturday", kind: "day", abbrev: "Sat", label: "Saturday" },
   { slug: "sunday", kind: "day", abbrev: "Sun", label: "Sunday" },
+  {
+    slug: "student",
+    kind: "flag",
+    field: "studentDeal",
+    label: "Student",
+    whenPhrase: "with a student discount",
+  },
 ];
 
 export function getLandingPageDef(slug: string): LandingPageDef | undefined {
@@ -47,11 +59,16 @@ export function landingPageWhere(def: LandingPageDef): any {
       ],
     };
   }
+  if (def.kind === "flag") {
+    return { [def.field]: true };
+  }
   return { availableDays: { contains: def.abbrev } };
 }
 
 export function landingPageHeading(def: LandingPageDef): string {
-  return def.kind === "price" ? `Lunch ${def.label} in Sydney` : `${def.label} Lunch Specials in Sydney`;
+  if (def.kind === "price") return `Lunch ${def.label} in Sydney`;
+  if (def.kind === "flag") return `${def.label} Discounts in Sydney`;
+  return `${def.label} Lunch Specials in Sydney`;
 }
 
 // A page with too few live deals reads as broken rather than useful, and

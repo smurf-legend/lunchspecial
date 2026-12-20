@@ -66,7 +66,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const canonical = `/deals/${def.slug}`;
   let title = `${heading}: ${count} Deals | LunchSpecial`;
   if (title.length > 60) title = `${heading}: ${count} Deals`;
-  const when = def.kind === "price" ? def.label.toLowerCase() : `on ${def.label}s`;
+  const when =
+    def.kind === "price" ? def.label.toLowerCase() : def.kind === "flag" ? def.whenPhrase : `on ${def.label}s`;
   const description = `${count} lunch specials ${when} across Sydney right now, checked by hand. Prices, days and venues for each deal.`;
 
   return {
