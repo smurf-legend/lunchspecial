@@ -122,6 +122,10 @@ export default async function AdminPage({
             Mailing list
           </Link>
           {" · "}
+          <Link href="/kitchen/bot-visits" className="text-orange-600 hover:underline">
+            AI bot visits
+          </Link>
+          {" · "}
           <a href="/api/admin/google-oauth/start" className="text-orange-600 hover:underline">
             {googleOAuthCredential
               ? `Google account connected (${googleOAuthCredential.updatedAt.toLocaleDateString()}) — reconnect`

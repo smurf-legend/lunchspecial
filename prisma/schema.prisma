@@ -536,3 +536,20 @@ model RateLimitHit {
 
   @@index([key, createdAt])
 }
+
+// Aggregate daily counts of AI-crawler traffic (GPTBot, ClaudeBot, etc. —
+// see src/lib/aiBots.ts for the matched list), one row per bot/path/day.
+// No IPs or other per-request data: middleware.ts detects the bot by user
+// agent and fire-and-forgets a count increment via /api/bot-log, so this
+// never sits in the request/response path itself. date is truncated to UTC
+// midnight so a day's traffic can be summed with a single range query.
+model BotVisit {
+  id    String   @id @default(cuid())
+  bot   String
+  path  String
+  date  DateTime
+  count Int      @default(0)
+
+  @@unique([bot, path, date])
+  @@index([date])
+}
