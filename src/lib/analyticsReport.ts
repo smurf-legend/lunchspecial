@@ -48,6 +48,16 @@ export type AnalyticsReport = {
   topPages: { path: string; sessions: number }[];
   topSources: { source: string; sessions: number }[];
   topQueries: { query: string; clicks: number; impressions: number; position: number }[];
+
+  // AI-crawler traffic (see src/lib/aiBots.ts and middleware.ts), ours to
+  // query directly rather than through GA4 — sits beside totalSessions/
+  // activeUsers in the email specifically so bot vs. human traffic can be
+  // compared at a glance.
+  botVisits: {
+    totalHits: Trend;
+    byBot: { bot: string; hits: number }[];
+    topPaths: { path: string; hits: number }[];
+  };
 };
 
 function pctChange(current: number, previous: number): number | null {
@@ -206,6 +216,41 @@ export async function getWeeklyAnalyticsReport(): Promise<AnalyticsReport> {
   const suburbsCoveredChange =
     lastLoggedRun?.suburbsCovered != null ? suburbsCoveredNow - lastLoggedRun.suburbsCovered : null;
 
+  // ---- AI bot visits: ours too (BotVisit, populated by middleware.ts),
+  // same current/previous-7-days shape as the GA4 totals above so bot vs.
+  // human traffic reads as a direct comparison in the email.
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const botCurrentStart = new Date(today);
+  botCurrentStart.setUTCDate(botCurrentStart.getUTCDate() - 6);
+  const botPreviousEnd = new Date(botCurrentStart);
+  botPreviousEnd.setUTCDate(botPreviousEnd.getUTCDate() - 1);
+  const botPreviousStart = new Date(botPreviousEnd);
+  botPreviousStart.setUTCDate(botPreviousStart.getUTCDate() - 6);
+
+  const [botCurrentSum, botPreviousSum, botByBot, botTopPaths] = await Promise.all([
+    prisma.botVisit.aggregate({ _sum: { count: true }, where: { date: { gte: botCurrentStart, lte: today } } }),
+    prisma.botVisit.aggregate({
+      _sum: { count: true },
+      where: { date: { gte: botPreviousStart, lte: botPreviousEnd } },
+    }),
+    prisma.botVisit.groupBy({
+      by: ["bot"],
+      where: { date: { gte: botCurrentStart, lte: today } },
+      _sum: { count: true },
+      orderBy: { _sum: { count: "desc" } },
+    }),
+    prisma.botVisit.groupBy({
+      by: ["path"],
+      where: { date: { gte: botCurrentStart, lte: today } },
+      _sum: { count: true },
+      orderBy: { _sum: { count: "desc" } },
+      take: 5,
+    }),
+  ]);
+  const curBotHits = botCurrentSum._sum.count ?? 0;
+  const prevBotHits = botPreviousSum._sum.count ?? 0;
+
   return {
     organicSessions: { value: curOrganic, changePct: pctChange(curOrganic, prevOrganic) },
     totalSessions: { value: curSessions, changePct: pctChange(curSessions, prevSessions) },
@@ -219,5 +264,10 @@ export async function getWeeklyAnalyticsReport(): Promise<AnalyticsReport> {
     topPages,
     topSources,
     topQueries,
+    botVisits: {
+      totalHits: { value: curBotHits, changePct: pctChange(curBotHits, prevBotHits) },
+      byBot: botByBot.map((r) => ({ bot: r.bot, hits: r._sum.count ?? 0 })),
+      topPaths: botTopPaths.map((r) => ({ path: r.path, hits: r._sum.count ?? 0 })),
+    },
   };
 }

@@ -298,6 +298,18 @@ export async function sendAnalyticsDigestEmail(report: AnalyticsReport): Promise
     )
     .join("");
 
+  const botVsHumanRows = [
+    row("AI bot hits", String(report.botVisits.totalHits.value), trendHtml(report.botVisits.totalHits.changePct)),
+    row("Human sessions", String(report.totalSessions.value), trendHtml(report.totalSessions.changePct)),
+    row("Human active users", String(report.activeUsers.value), trendHtml(report.activeUsers.changePct)),
+  ].join("");
+  const botByBotHtml = report.botVisits.byBot
+    .map((b) => `<li>${b.bot} — ${b.hits} hit${b.hits === 1 ? "" : "s"}</li>`)
+    .join("");
+  const botTopPathsHtml = report.botVisits.topPaths
+    .map((p) => `<li>${p.path} — ${p.hits} hit${p.hits === 1 ? "" : "s"}</li>`)
+    .join("");
+
   const resend = new Resend(process.env.RESEND_API_KEY);
   const { error } = await resend.emails.send({
     from: FROM,
@@ -315,6 +327,14 @@ export async function sendAnalyticsDigestEmail(report: AnalyticsReport): Promise
 
       <h3 style="margin-top:24px;">Top search queries (Search Console, ~3-day reporting lag)</h3>
       <ul style="padding-left:20px;">${queriesHtml || "<li>No data</li>"}</ul>
+
+      <h3 style="margin-top:24px;">AI bot visits vs. human visits</h3>
+      <p style="color:#999;font-size:12px;">vs. the previous 7 days</p>
+      <table style="border-collapse:collapse;">${botVsHumanRows}</table>
+      <p style="margin:12px 0 4px;color:#555;">Hits by bot</p>
+      <ul style="padding-left:20px;">${botByBotHtml || "<li>No bot visits recorded</li>"}</ul>
+      <p style="margin:12px 0 4px;color:#555;">Top pages crawled</p>
+      <ul style="padding-left:20px;">${botTopPathsHtml || "<li>No data</li>"}</ul>
     `,
   });
 
